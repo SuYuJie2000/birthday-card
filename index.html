@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>生日快乐 · 手写贺卡</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+  :root{
+    --env:#F3C6C1;
+    --env-deep:#E5A7A2;
+    --flap:#EBB6B1;
+    --paper:#FDF1EF;
+    --ink:#6B4A48;
+    --soft:#9C7B78;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  img{-webkit-user-select:none;user-select:none;-webkit-user-drag:none;}
+  body{
+    font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(ellipse 60% 40% at 12% 8%, rgba(246,201,196,.50), transparent 60%),
+      radial-gradient(ellipse 50% 35% at 90% 16%, rgba(247,227,176,.55), transparent 60%),
+      radial-gradient(ellipse 55% 40% at 8% 86%, rgba(190,214,180,.35), transparent 60%),
+      radial-gradient(ellipse 50% 36% at 92% 90%, rgba(244,201,160,.42), transparent 60%),
+      #FBF4E8;
+    min-height:100vh;min-height:100dvh;
+    overflow-x:hidden;
+  }
+  .wrap{
+    max-width:460px;margin:0 auto;min-height:100vh;min-height:100dvh;
+    display:flex;flex-direction:column;position:relative;
+    padding:24px 22px 32px;
+  }
+  @media (max-width:380px){
+    .wrap{padding:18px 16px 26px;}
+    .top h1{font-size:32px;letter-spacing:4px;}
+    .r-title{font-size:34px;letter-spacing:5px;}
+  }
+
+  /* ========== 视图切换 ========== */
+  .view{display:none;}
+  .view.active{display:flex;flex-direction:column;flex:1;}
+
+  /* ========== 编辑页 ========== */
+  .top{text-align:center;margin-top:6px;}
+  .top h1{
+    font-family:"Ma Shan Zheng",cursive;
+    font-size:38px;font-weight:400;color:#D98B86;letter-spacing:6px;
+  }
+  .top p{font-size:13px;color:var(--soft);letter-spacing:3px;margin-top:4px;}
+
+  .compose{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;position:relative;padding:20px 0;}
+
+  .letter{
+    position:relative;z-index:2;width:86%;max-width:350px;
+    background:var(--paper);border-radius:14px;
+    padding:24px 22px;box-shadow:0 14px 30px rgba(150,110,100,.16);
+  }
+  .letter:focus{outline:none;}
+  .letter p{margin-bottom:12px;line-height:1.8;font-size:16px;}
+  .letter .to{font-size:15px;color:var(--soft);text-align:left;}
+  .letter .body{font-size:17px;text-align:left;}
+  .letter .from{text-align:right;font-size:14px;color:var(--soft);}
+
+  .deco{position:absolute;opacity:.92;pointer-events:none;}
+  .d-balloon{top:-4px;left:4px;width:104px;transform:rotate(-8deg);}
+  .d-cake{bottom:64px;right:10%;width:128px;}
+  .d-envelope{bottom:120px;left:2px;width:88px;}
+  .d-daisy{bottom:24px;right:0;width:92px;}
+
+  .color-row{display:flex;gap:16px;align-items:center;justify-content:center;margin-top:6px;z-index:3;}
+  .swatch{
+    width:34px;height:34px;border-radius:50%;border:3px solid #fff;cursor:pointer;
+    box-shadow:0 3px 8px rgba(120,90,80,.25);position:relative;transition:transform .15s;
+  }
+  .swatch:active{transform:scale(.92);}
+  .swatch.active::after{
+    content:"";position:absolute;inset:-6px;border-radius:50%;
+    border:2px solid var(--ink);
+  }
+  .btn{
+    display:block;border:none;cursor:pointer;
+    font-family:"Noto Sans SC",sans-serif;font-size:16px;font-weight:500;letter-spacing:2px;
+    color:#fff;background:linear-gradient(135deg,var(--env),var(--env-deep));
+    padding:14px 42px;border-radius:999px;box-shadow:0 10px 22px rgba(150,110,100,.28);
+    transition:transform .15s;z-index:3;
+  }
+  .btn:active{transform:scale(.96);}
+  .hint{font-size:12px;color:var(--soft);text-align:center;z-index:3;}
+
+  /* ========== 成品页 ========== */
+  .result{flex:1;position:relative;align-items:center;justify-content:center;}
+  .r-stage{position:relative;width:100%;max-width:380px;min-height:620px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+
+  .scene{position:absolute;inset:0;overflow:hidden;border-radius:18px;transition:filter .8s ease,opacity .8s ease;}
+  .layer-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s ease;}
+  .layer-subject{position:absolute;left:0;right:0;bottom:4%;width:100%;opacity:0;transition:opacity .7s ease,transform .7s ease;transform:translateY(16px);}
+  .layer-text{position:absolute;left:9%;right:9%;top:7%;width:82%;opacity:0;transition:opacity .7s ease,transform .7s ease;transform:translateY(-10px);}
+  .scene.blur{filter:blur(7px);opacity:.55;}
+
+  .r-letter-card{
+    position:relative;z-index:3;width:86%;max-width:340px;
+    background:var(--paper);border-radius:14px;padding:22px 20px;
+    box-shadow:0 14px 30px rgba(150,110,100,.18);
+    opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s ease;
+  }
+  .r-letter-card p{margin-bottom:12px;line-height:1.8;font-size:16px;}
+  .r-letter-card .to{font-size:15px;color:var(--soft);text-align:left;}
+  .r-letter-card .body{font-size:17px;text-align:left;white-space:pre-line;}
+  .r-letter-card .from{text-align:right;font-size:14px;color:var(--soft);}
+
+  .close-letter{
+    position:absolute;top:-13px;right:-13px;width:30px;height:30px;border-radius:50%;
+    border:none;cursor:pointer;display:none;
+    background:var(--env-deep);color:#fff;font-size:18px;line-height:1;font-family:inherit;
+    box-shadow:0 3px 8px rgba(120,90,80,.3);
+  }
+  .close-letter.show{display:block;}
+  .close-letter:active{transform:scale(.92);}
+  .scene.reopenable{cursor:pointer;}
+
+  .btn-group{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:24px;}
+  .share{
+    display:block;border:none;cursor:pointer;
+    font-family:"Noto Sans SC",sans-serif;font-size:16px;font-weight:500;letter-spacing:2px;
+    color:#fff;background:linear-gradient(135deg,var(--env),var(--env-deep));
+    padding:14px 40px;border-radius:999px;box-shadow:0 10px 22px rgba(150,110,100,.28);
+    transition:transform .15s;opacity:0;
+  }
+  .share:active{transform:scale(.96);}
+  .again{
+    border:1.5px solid var(--env-deep);background:#fff;border-radius:999px;
+    color:var(--env-deep);font-size:14px;letter-spacing:2px;padding:11px 30px;cursor:pointer;opacity:0;transition:opacity .6s ease;
+  }
+  .toast{
+    position:fixed;left:50%;bottom:12%;transform:translateX(-50%);
+    background:rgba(90,70,66,.92);color:#fff;font-size:14px;letter-spacing:1px;
+    padding:11px 22px;border-radius:999px;opacity:0;transition:opacity .3s;z-index:20;white-space:nowrap;
+  }
+  .toast.show{opacity:1;}
+
+  /* 彩带 */
+  .confetti{position:fixed;top:-10px;pointer-events:none;z-index:5;}
+  @keyframes fall{
+    0%{transform:translateY(0) rotate(0);opacity:0;}
+    10%{opacity:1;}
+    100%{transform:translateY(105vh) rotate(360deg);opacity:.9;}
+  }
+  @keyframes sway{
+    0%,100%{margin-left:0;}
+    50%{margin-left:18px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ========== 编辑页 ========== -->
+  <section class="view active" id="view-edit">
+    <div class="top">
+      <h1>生日快乐</h1>
+      <p>Happy Birthday</p>
+    </div>
+    <div class="compose">
+      <img class="deco d-balloon" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AvKqbZOsDocMHjxj3BvcbOBMnOT" alt="气球">
+      <div class="letter" id="editor" contenteditable="true" spellcheck="false">
+        <p class="to">致：</p>
+        <p class="body">愿你新的一岁平安喜乐，得偿所愿，天天都有小开心～</p>
+        <p class="from">—— 来自爱你的人</p>
+      </div>
+      <img class="deco d-cake" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Hjsfb8q15oE3YDxP1kVcnfdEn7d" alt="蛋糕">
+      <img class="deco d-envelope" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZbqJb7kdEoyxZzxv9EacY6Cxnje" alt="信封">
+      <img class="deco d-daisy" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HOERbZ4xfotJOvxAzV2cTAVsnfe" alt="雏菊">
+      <div class="color-row" id="swatches"></div>
+      <button class="btn" id="confirmBtn">确认生成</button>
+      <p class="hint">点击信纸即可修改祝福内容</p>
+    </div>
+  </section>
+
+  <!-- ========== 成品页 ========== -->
+  <section class="view" id="view-result">
+    <div class="result">
+      <div class="r-stage">
+        <div class="scene" id="scene">
+          <img class="layer-bg" id="layerBg" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TSqybm979o93ycxLYXbc3odBnrc" alt="背景">
+          <img class="layer-subject" id="layerSubject" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UZNtbrNyPo1cqAxcIdAcSfRSnzf" alt="气球信封蛋糕">
+          <img class="layer-text" id="layerText" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HMm0buULQopKunxMOUPcFaKTnBg" alt="生日快乐">
+        </div>
+        <div class="r-letter-card" id="rLetter">
+          <button class="close-letter" id="closeBtn" aria-label="关闭信纸">×</button>
+          <p class="to" id="rTo"></p>
+          <p class="body" id="rBody"></p>
+          <p class="from" id="rFrom"></p>
+        </div>
+        <div class="btn-group">
+          <button class="share" id="shareBtn">分享给好友</button>
+          <button class="again" id="againBtn">再写一张</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var THEMES = {
+    pink:   { name:"蜜桃粉", env:"#F3C6C1", deep:"#E5A7A2", flap:"#EBB6B1", paper:"#FDF1EF", ink:"#6B4A48" },
+    yellow: { name:"奶油黄", env:"#F5E2AC", deep:"#E8C679", flap:"#EDD18A", paper:"#FDF8EA", ink:"#6B5636" },
+    orange: { name:"杏橘",   env:"#F3C79E", deep:"#E6A66F", flap:"#ECB487", paper:"#FDF3E9", ink:"#6B4A35" },
+    coffee: { name:"奶咖",   env:"#D8C1A6", deep:"#BC9E80", flap:"#C7AA8C", paper:"#F6EEE4", ink:"#5A4A3C" }
+  };
+  var order = ["pink","yellow","orange","coffee"];
+  var state = { color:"pink", timers:[] };
+  var shared = null;
+  var letterOpen = true;
+
+  var root = document.documentElement;
+  var editor = document.getElementById("editor");
+  var swatchBox = document.getElementById("swatches");
+
+  function applyTheme(key){
+    var t = THEMES[key];
+    state.color = key;
+    root.style.setProperty("--env", t.env);
+    root.style.setProperty("--env-deep", t.deep);
+    root.style.setProperty("--flap", t.flap);
+    root.style.setProperty("--paper", t.paper);
+    root.style.setProperty("--ink", t.ink);
+    Array.prototype.forEach.call(swatchBox.children, function(el){
+      el.classList.toggle("active", el.dataset.key === key);
+    });
+  }
+
+  order.forEach(function(key){
+    var t = THEMES[key];
+    var el = document.createElement("div");
+    el.className = "swatch";
+    el.dataset.key = key;
+    el.title = t.name;
+    el.style.background = "linear-gradient(135deg,"+t.env+","+t.deep+")";
+    el.addEventListener("click", function(){ applyTheme(key); });
+    swatchBox.appendChild(el);
+  });
+  applyTheme("pink");
+
+  function $(id){ return document.getElementById(id); }
+  function showView(id){
+    Array.prototype.forEach.call(document.querySelectorAll(".view"), function(v){ v.classList.remove("active"); });
+    $(id).classList.add("active");
+  }
+
+  function flattenText(el, out){
+    Array.prototype.forEach.call(el.childNodes, function(n){
+      if(n.nodeType === 3){ out.push(n.textContent); }
+      else if(n.tagName === "BR"){ out.push("\n"); }
+      else if(n.nodeType === 1){ flattenText(n, out); }
+    });
+    return out.join("");
+  }
+
+  function readEditor(){
+    var blocks = [];
+    Array.prototype.forEach.call(editor.children, function(el){
+      var txt = flattenText(el, []).replace(/\s+$/,"").trim();
+      if(txt) blocks.push(txt);
+    });
+    if(!blocks.length){ blocks.push(editor.textContent.trim()); }
+    var to   = blocks[0] || "";
+    var from = blocks.length > 1 ? blocks[blocks.length-1] : "";
+    var body = blocks.length > 2 ? blocks.slice(1, blocks.length-1).join("\n")
+             : blocks.length === 2 ? blocks[1] : "";
+    return { to: to, body: body, from: from };
+  }
+
+  function readHashParams(){
+    var h = location.hash;
+    var m = h.match(/#\/card\?(.*)/);
+    if(!m) return null;
+    var p = new URLSearchParams(m[1]);
+    var c = p.get("color");
+    return { to:p.get("to")||"", body:p.get("body")||"", from:p.get("from")||"", color: THEMES[c] ? c : "pink" };
+  }
+
+  function buildShareUrl(d){
+    var p = new URLSearchParams();
+    p.set("to", d.to);
+    p.set("body", d.body);
+    p.set("from", d.from);
+    p.set("color", state.color);
+    return location.origin + location.pathname + "#/card?" + p.toString();
+  }
+
+  function cleanTo(s){ return (s||"").replace(/_{2,}/g,"").trim(); }
+
+  function fillResult(d){
+    $("rTo").textContent = cleanTo(d.to);
+    $("rBody").textContent = d.body;
+    $("rFrom").textContent = d.from;
+    if(THEMES[d.color]) applyTheme(d.color);
+  }
+
+  function launchConfetti(){
+    var colors = ["#F3C6C1","#F5E2AC","#F3C79E","#D8C1A6","#BED6B4"];
+    for(var i=0;i<22;i++){
+      var c = document.createElement("div");
+      c.className = "confetti";
+      var size = 6 + Math.random()*8;
+      c.style.width = size+"px";
+      c.style.height = (size*(Math.random()>.5?1:0.4))+"px";
+      c.style.left = Math.random()*100+"vw";
+      c.style.background = colors[i%colors.length];
+      c.style.borderRadius = Math.random()>.5?"50%":"2px";
+      c.style.animation = "fall "+(2.6+Math.random()*1.6)+"s linear "+(Math.random()*.6)+"s forwards, sway 1.2s ease-in-out infinite";
+      document.body.appendChild(c);
+    }
+  }
+
+  function clearTimers(){ state.timers.forEach(clearTimeout); state.timers = []; }
+
+  function setLetter(open){
+    letterOpen = open;
+    var scene = $("scene");
+    var letter = $("rLetter");
+    if(open){
+      scene.classList.remove("reopenable");
+      scene.classList.add("blur");
+      letter.style.visibility = "visible";
+      letter.style.opacity = "1";
+      letter.style.transform = "translateY(0)";
+    } else {
+      scene.classList.remove("blur");
+      scene.classList.add("reopenable");
+      letter.style.opacity = "0";
+      letter.style.transform = "translateY(24px)";
+      setTimeout(function(){ letter.style.visibility = "hidden"; }, 300);
+    }
+  }
+
+  function playResult(data){
+    data = data || readEditor();
+    fillResult(data);
+    history.replaceState(null, "", buildShareUrl(data));
+
+    var scene = $("scene");
+    letterOpen = true;
+    scene.classList.remove("blur");
+    scene.classList.remove("reopenable");
+    $("closeBtn").classList.remove("show");
+    ["layerBg","layerSubject","layerText"].forEach(function(id){
+      var el = $(id);
+      el.style.opacity = "0";
+      el.style.transform = "";
+    });
+    $("rLetter").style.opacity = "0";
+    $("rLetter").style.visibility = "visible";
+    $("rLetter").style.transform = "translateY(24px)";
+    $("shareBtn").style.opacity = "0";
+    $("againBtn").style.opacity = "0";
+    Array.prototype.forEach.call(document.querySelectorAll(".confetti"), function(c){ c.remove(); });
+
+    showView("view-result");
+
+    var step = function(ms, fn){ state.timers.push(setTimeout(fn, ms)); };
+    // 1. 背景先显示
+    step(200,  function(){ $("layerBg").style.opacity = "1"; });
+    // 2. 主体显现
+    step(600,  function(){ var el=$("layerSubject"); el.style.opacity="1"; el.style.transform="translateY(0)"; });
+    // 3. 文字浮现
+    step(1000, function(){ var el=$("layerText"); el.style.opacity="1"; el.style.transform="translateY(0)"; });
+    // 4. 彩带飘落
+    step(1400, function(){ launchConfetti(); });
+    // 5. 整体模糊
+    step(1900, function(){ scene.classList.add("blur"); });
+    // 6. 信封内容渐显
+    step(2300, function(){
+      $("rLetter").style.opacity="1";
+      $("rLetter").style.transform="translateY(0)";
+      if(shared) $("closeBtn").classList.add("show");
+    });
+    step(3000, function(){
+      if(!shared){
+        $("shareBtn").style.opacity = "1";
+        $("againBtn").style.opacity = "1";
+      }
+    });
+  }
+
+  function copyText(text, cb){
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly","");
+      ta.style.position = "fixed"; ta.style.top = "-999px"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      try{ document.execCommand("copy"); cb(true); }catch(e){ cb(false); }
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ cb(true); }).catch(fallback);
+    } else { fallback(); }
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1800);
+  }
+
+  $("confirmBtn").addEventListener("click", function(){ playResult(); });
+  $("shareBtn").addEventListener("click", function(){
+    copyText(location.href, function(ok){
+      toast(ok ? "链接已复制，去微信粘贴给好友吧" : "复制失败，请长按链接手动复制");
+    });
+  });
+  $("againBtn").addEventListener("click", function(){
+    clearTimers();
+    history.replaceState(null, "", location.pathname);
+    showView("view-edit");
+  });
+  $("closeBtn").addEventListener("click", function(e){
+    e.stopPropagation();
+    if(shared) setLetter(false);
+  });
+  $("scene").addEventListener("click", function(){
+    if(shared && !letterOpen) setLetter(true);
+  });
+
+  shared = readHashParams();
+  if(shared){
+    fillResult(shared);
+    $("againBtn").style.display = "none";
+    $("shareBtn").style.display = "none";
+    playResult(shared);
+  }
+})();
+</script>
+</body>
+</html>
